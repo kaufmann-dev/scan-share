@@ -54,7 +54,7 @@ Prerequisites: Node.js 26, pnpm 12 and Podman.
      --publish 5432:5432 \
      --volume postgres-sveltekit-data:/var/lib/postgresql/data \
      --detach postgres:18-alpine
-   podman exec postgres-sveltekit psql -U postgres -c "create database dicom_viewer"
+   podman exec postgres-sveltekit psql -U postgres -c "create database scan_share"
    ```
 
    If the `postgres-sveltekit` container already exists, run `podman start postgres-sveltekit`
