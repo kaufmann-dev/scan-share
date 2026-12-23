@@ -37,7 +37,7 @@ get along, so we shut typescript up by casting `value` to `never`.
 			<SliderPrimitive.Range
 				data-slot="slider-range"
 				class={cn(
-					"bg-primary absolute select-none data-horizontal:h-full data-vertical:w-full"
+					"bg-primary-ink absolute select-none data-horizontal:h-full data-vertical:w-full"
 				)}
 			/>
 		</span>
