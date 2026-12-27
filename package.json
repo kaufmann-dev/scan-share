@@ -64,6 +64,7 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@cornerstonejs/codec-openjph": "2.4.11",
 		"@cornerstonejs/core": "5.29.5",
 		"@cornerstonejs/dicom-image-loader": "5.29.5",
 		"@cornerstonejs/metadata": "5.29.5",
@@ -73,6 +74,7 @@
 		"better-auth": "^1.7.30",
 		"client-zip": "^2.6.0",
 		"dcmjs": "^1.1.1",
+		"dicom-parser": "1.8.21",
 		"mode-watcher": "^1.1.0",
 		"pdfjs-dist": "^6.5.438",
 		"three": "^0.187.0",

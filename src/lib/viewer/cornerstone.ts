@@ -57,8 +57,8 @@ export function imageIdFor(instanceId: string): string {
 	return `wadouri:${location.origin}/api/files/${instanceId}`;
 }
 
-/** An instance of a DICOM series, with its frame count and file size. */
-export type ViewerInstance = { id: string; frames: number; size: number };
+/** An instance of a DICOM series, with its frame count, file size and patient position. */
+export type ViewerInstance = { id: string; frames: number; size: number; position?: number[] };
 
 /** Image IDs of a series: one per single-frame instance, one per frame (`?frame=N`) otherwise. */
 export function imageIdsFor(instances: ViewerInstance[]): string[] {
@@ -70,9 +70,9 @@ export function imageIdsFor(instances: ViewerInstance[]): string[] {
 }
 
 /**
- * Downloads and registers every instance (metadata and compressed frames) so volume geometry
- * is known before the volume is built; decoding then needs no further requests. Frame image IDs
- * resolve to their registered instance. Reports the downloaded bytes.
+ * Downloads and registers whole instances (metadata and compressed frames); decoding then needs no
+ * further requests. Frame image IDs resolve to their registered instance. Reports the downloaded
+ * bytes.
  */
 export async function prefetchInstances(
 	instances: ViewerInstance[],

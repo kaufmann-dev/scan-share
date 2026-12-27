@@ -67,7 +67,7 @@
 	{:else if item.kind === 'pdf'}
 		<PdfViewer instanceId={data.instances[0].id} />
 	{:else if item.volume && webgl}
-		<DicomVolumeViewer instances={data.instances} modality={item.modality} />
+		<DicomVolumeViewer itemId={item.id} instances={data.instances} modality={item.modality} />
 	{:else}
 		{#if item.volume}
 			<p

@@ -36,7 +36,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			instanceCount: instances.length,
 			volume: row.volume
 		},
-		instances: instances.map((i) => ({ id: i.id, frames: i.geometry?.frames ?? 1, size: i.size })),
+		instances: instances.map((i) => ({
+			id: i.id,
+			frames: i.geometry?.frames ?? 1,
+			size: i.size,
+			position: i.geometry?.position
+		})),
 		reports: row.kind === 'sr' ? instances.flatMap((i) => (i.srContent ? [i.srContent] : [])) : []
 	};
 };

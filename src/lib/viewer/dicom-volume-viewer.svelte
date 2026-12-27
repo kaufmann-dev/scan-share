@@ -7,7 +7,6 @@
 		RenderingEngine,
 		setVolumesForViewports,
 		utilities,
-		volumeLoader,
 		type Types
 	} from '@cornerstonejs/core';
 	import { CrosshairsTool, ToolGroupManager, type Types as ToolTypes } from '@cornerstonejs/tools';
@@ -27,23 +26,24 @@
 		addViewingTools,
 		applyToolBindings,
 		CT_WINDOW_PRESETS,
-		imageIdsFor,
 		initCornerstone,
-		prefetchInstances,
 		clearInstanceMetadata,
 		voiRange,
 		type PrimaryTool,
 		type ViewerInstance,
 		type WindowPreset
 	} from './cornerstone';
-	import { formatBytes } from '#lib/format.js';
 	import { adaptiveVolumeQuality } from './adaptive-volume-quality';
 	import { MOUSE_HINTS_3D } from './mouse-hints';
+	import { loadVolume, releaseVolume } from './volume-loader';
 	import { presetThreshold, shiftPreset, THRESHOLD_SHIFT } from './volume-threshold';
 	import ViewerToolbar from './viewer-toolbar.svelte';
 
-	let { instances, modality }: { instances: ViewerInstance[]; modality: string | null } = $props();
-	const totalBytes = $derived(instances.reduce((sum, i) => sum + i.size, 0));
+	let {
+		itemId,
+		instances,
+		modality
+	}: { itemId: string; instances: ViewerInstance[]; modality: string | null } = $props();
 
 	type Pane = 'axial' | 'sagittal' | 'coronal' | '3d';
 	type Layout = 'grid' | Pane;
@@ -77,6 +77,8 @@
 	let container: HTMLDivElement;
 	let phase: 'downloading' | 'ready' | 'error' = $state('downloading');
 	let loaded = $state(0);
+	let complete = $state(false);
+	let lossy = $state(false);
 	let primary: PrimaryTool = $state('crosshairs');
 	let layout: Layout = $state('grid');
 	// Phones are too small for four panes, so they offer single panes only.
@@ -101,14 +103,11 @@
 
 	onMount(() => {
 		let destroyed = false;
+		const abort = new AbortController();
 		const resizeObserver = new ResizeObserver(() => engine?.resize(true, false));
 
 		async function start() {
 			initCornerstone();
-			await prefetchInstances(instances, (bytes) => (loaded = bytes));
-			const imageIds = imageIdsFor(instances);
-			if (destroyed) return;
-
 			engine = new RenderingEngine(engineId);
 			const { ViewportType, OrientationAxis } = Enums;
 			engine.setViewports([
@@ -136,12 +135,19 @@
 				}
 			]);
 
-			const volume = await volumeLoader.createAndCacheVolume(volumeId, { imageIds });
-			if (destroyed) return;
-			// The 3D view joins once every slice is decoded; re-rendering it for each
-			// progressively loaded slice would dominate the loading time.
-			volume.load(() => {
-				if (!destroyed) void attach3d().catch(reportError);
+			const { preview, encoded } = await loadVolume({
+				itemId,
+				instances,
+				volumeId,
+				signal: abort.signal,
+				onProgress: (share) => (loaded = share),
+				// The 3D view joins once every slice is decoded; re-rendering it for each
+				// progressively loaded slice would dominate the loading time.
+				onComplete: () => {
+					complete = true;
+					if (!destroyed) void attach3d().catch(reportError);
+				},
+				onError: reportError
 			});
 			await setVolumesForViewports(engine, [{ volumeId }], orthoIds);
 			if (destroyed) return;
@@ -157,7 +163,10 @@
 
 			resizeObserver.observe(container);
 			engine.render();
-			if (phase !== 'error') phase = 'ready';
+			// Only CT is encoded with a loss.
+			lossy = encoded && modality === 'CT';
+			await preview;
+			if (!destroyed && phase !== 'error') phase = 'ready';
 		}
 
 		async function attach3d() {
@@ -173,20 +182,23 @@
 		}
 
 		function reportError(error: unknown) {
+			if (destroyed) return;
 			console.error(error);
-			if (!destroyed) phase = 'error';
+			phase = 'error';
 		}
 
 		start().catch(reportError);
 
 		return () => {
 			destroyed = true;
+			abort.abort();
 			adaptiveQuality?.destroy();
 			resizeObserver.disconnect();
 			ToolGroupManager.destroyToolGroup(mprGroupId);
 			ToolGroupManager.destroyToolGroup(vrGroupId);
 			engine?.destroy();
 			cache.purgeCache();
+			releaseVolume();
 			clearInstanceMetadata();
 		};
 	});
@@ -373,10 +385,22 @@
 				<p role="alert">This series could not be loaded. Reload the page to try again.</p>
 			{:else}
 				<div class="w-full max-w-xs text-center text-sm" role="status">
-					<p>Loading images {formatBytes(loaded)} / {formatBytes(totalBytes)}</p>
-					<Progress class="mt-3" value={loaded} max={Math.max(totalBytes, 1)} />
+					<p>Loading images…</p>
+					<Progress class="mt-3" value={loaded} max={1} />
 				</div>
 			{/if}
 		</div>
+	{:else if !complete}
+		<div
+			class="pointer-events-none absolute bottom-3 left-1/2 w-64 -translate-x-1/2 rounded-md bg-black/80 px-3 py-2 text-center text-xs text-neutral-200"
+			role="status"
+		>
+			<p>Preview: loading full detail, {Math.floor(loaded * 100)}%</p>
+			<Progress class="mt-2" value={loaded} max={1} />
+		</div>
+	{:else if lossy}
+		<span class="pointer-events-none absolute top-1 right-2 text-xs text-neutral-400">
+			Compressed for viewing
+		</span>
 	{/if}
 </div>

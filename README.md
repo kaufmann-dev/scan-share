@@ -69,6 +69,9 @@ Prerequisites: Node.js 26, pnpm 12, and Podman.
 
 All three image viewers provide window/level, pan, zoom, and length measurement.
 
+CT volumes are compressed for viewing to about a tenth of their size, which changes values by about
+6 HU on average. The uploaded files stay unchanged, and downloads contain the originals.
+
 | Type               | Viewer & Capabilities                                                                                   | Import Notes                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | CT / MR volumes    | 3D MPR (axial, sagittal, coronal) with crosshairs, 3D volume rendering with presets and CT HU threshold | Recognized by content (no extension or `DICOMDIR` needed); 2D stack fallback if no WebGL |
