@@ -34,7 +34,12 @@ export function initCornerstone(): void {
 	if (initialized) return;
 	// 16-bit volume textures: half the GPU memory and bandwidth of float32. CT values are integers,
 	// so display precision is unaffected.
-	coreInit({ rendering: { preferSizeOverAccuracy: true }, debug: {} });
+	// The viewer has its own notes on the preview and the compression.
+	coreInit({
+		rendering: { preferSizeOverAccuracy: true },
+		dangerouslyDisableFidelityIndicator: true,
+		debug: {}
+	});
 	dicomImageLoaderInit({ maxWebWorkers: Math.min(navigator.hardwareConcurrency || 2, 4) });
 	toolsInit();
 	for (const tool of [

@@ -1,4 +1,4 @@
-/** Slices of one request. The server encodes them one after the other. */
+/** Slices of one request. */
 export const MAX_SLICES = 8;
 
 /** One slice as the viewer receives it. */

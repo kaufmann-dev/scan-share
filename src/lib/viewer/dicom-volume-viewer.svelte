@@ -33,7 +33,7 @@
 	} from './cornerstone';
 	import { adaptiveVolumeQuality } from './adaptive-volume-quality';
 	import { MOUSE_HINTS_3D } from './mouse-hints';
-	import { loadVolume, releaseVolume } from './volume-loader';
+	import { loadVolume, releaseVolume, type VolumeStage } from './volume-loader';
 	import { presetThreshold, shiftPreset, THRESHOLD_SHIFT } from './volume-threshold';
 	import ToolbarGroup from './toolbar-group.svelte';
 	import ViewerToolbar from './viewer-toolbar.svelte';
@@ -139,23 +139,42 @@
 				}
 			]);
 
-			const { preview, encoded } = await loadVolume({
+			await loadVolume({
 				itemId,
 				instances,
 				volumeId,
 				signal: abort.signal,
 				onProgress: (share) => (loaded = share),
-				// The 3D view joins once every slice is decoded; re-rendering it for each
-				// progressively loaded slice would dominate the loading time.
-				onComplete: () => {
-					complete = true;
-					if (!destroyed) void attach3d().catch(reportError);
-				},
-				onError: reportError
+				show
 			});
-			await setVolumesForViewports(engine, [{ volumeId }], orthoIds);
-			if (destroyed) return;
+		}
 
+		/** Shows the preview, or the whole scan in its place, keeping what the user changed. */
+		async function show({ volumeId, complete: isComplete, encoded }: VolumeStage) {
+			const first = phase !== 'ready';
+			const before = first ? [] : viewports().map((viewport) => viewState(viewport));
+			await setVolumesForViewports(engine!, [{ volumeId }], Object.values(viewportIds));
+			if (destroyed) return;
+			before.forEach((view, index) => restoreView(viewports()[index], view));
+			if (first) {
+				setUpTools();
+				vrReady = true;
+				resetVrThreshold();
+				adaptiveQuality = adaptiveVolumeQuality(
+					elements['3d']!,
+					() => engine?.getViewport(viewportIds['3d']) as Types.IVolumeViewport | undefined
+				);
+				resizeObserver.observe(container);
+			}
+			applyVrPreset();
+			engine!.render();
+			complete = isComplete;
+			// Only CT is encoded with a loss.
+			lossy = encoded && modality === 'CT';
+			phase = 'ready';
+		}
+
+		function setUpTools() {
 			mprGroup = ToolGroupManager.createToolGroup(mprGroupId)!;
 			addViewingTools(mprGroup, TOOLS);
 			for (const id of orthoIds) mprGroup.addViewport(id, engineId);
@@ -164,25 +183,6 @@
 			const vrGroup = ToolGroupManager.createToolGroup(vrGroupId)!;
 			add3dTools(vrGroup);
 			vrGroup.addViewport(viewportIds['3d'], engineId);
-
-			resizeObserver.observe(container);
-			engine.render();
-			// Only CT is encoded with a loss.
-			lossy = encoded && modality === 'CT';
-			await preview;
-			if (!destroyed && phase !== 'error') phase = 'ready';
-		}
-
-		async function attach3d() {
-			await setVolumesForViewports(engine!, [{ volumeId }], [viewportIds['3d']]);
-			if (destroyed) return;
-			vrReady = true;
-			resetVrThreshold();
-			applyVrPreset();
-			adaptiveQuality = adaptiveVolumeQuality(
-				elements['3d']!,
-				() => engine?.getViewport(viewportIds['3d']) as Types.IVolumeViewport | undefined
-			);
 		}
 
 		function reportError(error: unknown) {
@@ -209,6 +209,20 @@
 
 	function orthoViewports(): Types.IVolumeViewport[] {
 		return orthoIds.map((id) => engine!.getViewport(id) as Types.IVolumeViewport);
+	}
+
+	function viewports(): Types.IVolumeViewport[] {
+		return Object.values(viewportIds).map((id) => engine!.getViewport(id) as Types.IVolumeViewport);
+	}
+
+	function viewState(viewport: Types.IVolumeViewport) {
+		return { camera: viewport.getCamera(), voiRange: viewport.getProperties()?.voiRange };
+	}
+
+	function restoreView(viewport: Types.IVolumeViewport, view: ReturnType<typeof viewState>) {
+		viewport.setCamera(view.camera);
+		// The preset of the 3D view defines its colors.
+		if (viewport.id !== viewportIds['3d']) viewport.setProperties({ voiRange: view.voiRange });
 	}
 
 	/** Binds the tools; disabling the crosshairs also removes their lines. */
@@ -373,20 +387,12 @@
 				<span class="pointer-events-none absolute top-2 left-3 text-xs font-medium">
 					{pane.label}
 				</span>
-				{#if pane.id === '3d' && vrReady && shownLayout === 'grid'}
+				{#if pane.id === '3d' && complete && shownLayout === 'grid'}
 					<span
 						class="pointer-events-none absolute bottom-1 left-1.5 rounded-sm bg-viewport px-1.5 py-1 text-xs text-muted-foreground pointer-coarse:hidden"
 					>
 						{MOUSE_HINTS_3D}
 					</span>
-				{/if}
-				{#if pane.id === '3d' && phase === 'ready' && !vrReady}
-					<p
-						class="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-muted-foreground"
-						role="status"
-					>
-						3D view appears when all slices are loaded…
-					</p>
 				{/if}
 			</div>
 		{/each}

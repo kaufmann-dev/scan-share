@@ -1,7 +1,6 @@
-import { setImmediate } from 'node:timers/promises';
 import { error } from '@sveltejs/kit';
 import { and, eq, inArray } from 'drizzle-orm';
-import { MAX_SLICES, packSlices, type SliceData } from '#lib/view-slices.js';
+import { MAX_SLICES, packSlices } from '#lib/view-slices.js';
 import { canAccessItem } from '#lib/server/access.js';
 import { acceptedEncoding, compress } from '#lib/server/compression.js';
 import { db } from '#lib/server/db/index.js';
@@ -46,22 +45,18 @@ export const GET: RequestHandler = async ({ url, locals, request }) => {
 		.where(and(eq(instance.itemId, itemId), inArray(instance.id, ids)));
 	const instances = new Map(rows.map((row) => [row.id, row]));
 
-	const slices: SliceData[] = [];
-	for (const { id, frame } of requested) {
+	const files = requested.map(({ id, frame }) => {
 		const row = instances.get(id);
 		const frames = row?.geometry?.frames ?? 1;
 		if (!row || frame >= frames) error(404, 'Not found');
-		try {
-			const path = resolveStoredPath(row.path);
-			slices.push(await viewSlice(path, { frame, frames, size: row.size }));
-		} catch (cause) {
+		return { path: resolveStoredPath(row.path), frame, frames, size: row.size };
+	});
+	const slices = await Promise.all(files.map(({ path, ...slice }) => viewSlice(path, slice))).catch(
+		(cause) => {
 			if (cause instanceof UnsupportedFramesError) error(415, 'Frames cannot be read separately');
 			throw cause;
 		}
-		// Encoding blocks for a few milliseconds per slice; let other requests run in between.
-		await setImmediate();
-		if (request.signal.aborted) break;
-	}
+	);
 
 	const encoding = acceptedEncoding(request.headers.get('accept-encoding'));
 	const packed = packSlices(slices);

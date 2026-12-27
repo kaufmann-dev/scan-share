@@ -69,8 +69,8 @@ Prerequisites: Node.js 26, pnpm 12, and Podman.
 
 All three image viewers provide window/level, pan, zoom, and length measurement.
 
-CT volumes are compressed for viewing to about a tenth of their size, which changes values by about
-6 HU on average. The uploaded files stay unchanged, and downloads contain the originals.
+CT volumes are compressed for viewing to about 7% of their size, which changes values by about
+12 HU on average. The uploaded files stay unchanged, and downloads contain the originals.
 
 | Type               | Viewer & Capabilities                                                                                   | Import Notes                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

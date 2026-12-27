@@ -63,7 +63,7 @@ describe('viewSlice', () => {
 		const slice = await viewSlice(file, { frame: 0, frames: 1, size: bytes.length });
 		const error = largestError(await decode(slice.pixels), pixels);
 		expect(error).toBeGreaterThan(0);
-		expect(error).toBeLessThan(45);
+		expect(error).toBeLessThan(80);
 		const header = parseDicom(slice.dicom);
 		expect(header.ok && header.dicom.geometry.position).toEqual([0, 0, 0]);
 	});

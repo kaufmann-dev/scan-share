@@ -1,13 +1,13 @@
 import { open, type FileHandle } from 'node:fs/promises';
-import openJphFactory, { type OpenJph } from '@cornerstonejs/codec-openjph';
 import dicomParser, { type DataSet } from 'dicom-parser';
 import type { SliceData } from '#lib/view-slices.js';
+import { encodeHtj2k } from './encoder';
 
 /**
- * Quantization step for CT in Hounsfield units. On real chest and abdomen scans it leaves about a
- * tenth of the size with an RMS error of 6 HU, which is below their noise.
+ * Quantization step for CT in Hounsfield units. On a real chest scan it leaves about 6% of the size
+ * with an RMS error of 12 HU, which is below the noise. Larger steps visibly smooth fine structures.
  */
-const CT_STEP_HU = 14;
+const CT_STEP_HU = 32;
 
 const PIXEL_DATA = 'x7fe00010';
 const IMPLICIT_LITTLE_ENDIAN = '1.2.840.10008.1.2';
@@ -19,9 +19,6 @@ const MAX_HEADER_BYTES = 64 * 1024 * 1024;
 
 /** The frames of a multi-frame file cannot be read separately. */
 export class UnsupportedFramesError extends Error {}
-
-let codec: Promise<OpenJph> | undefined;
-const loadCodec = () => (codec ??= openJphFactory());
 
 type Layout = {
 	/** Bytes before the pixel data element: a complete DICOM file without its pixels. */
@@ -102,37 +99,6 @@ async function read(file: FileHandle, offset: number, length: number) {
 	return bytes;
 }
 
-/** Whether every value fits the stored bits; old files hide overlays in the remaining ones. */
-function fitsStoredBits(pixels: Int16Array | Uint16Array, { signed, bitsStored }: Layout) {
-	const max = 2 ** (signed ? bitsStored - 1 : bitsStored) - 1;
-	const min = signed ? -max - 1 : 0;
-	return pixels.every((value) => value >= min && value <= max);
-}
-
-async function encode(frame: Uint8Array<ArrayBuffer>, layout: Layout) {
-	const { rows, columns, signed, step } = layout;
-	const pixels = signed ? new Int16Array(frame.buffer) : new Uint16Array(frame.buffer);
-	const encoder = new (await loadCodec()).HTJ2KEncoder();
-	try {
-		encoder
-			.getDecodedBuffer({
-				width: columns,
-				height: rows,
-				bitsPerSample: 16,
-				componentCount: 1,
-				isSigned: signed,
-				isUsingColorTransform: false
-			})
-			.set(frame);
-		if (step !== null && fitsStoredBits(pixels, layout)) encoder.setQuality(false, step / 65536);
-		else encoder.setQuality(true, 0);
-		encoder.encode();
-		return new Uint8Array(encoder.getEncodedBuffer());
-	} finally {
-		encoder.delete();
-	}
-}
-
 /**
  * Prepares one slice of a stored file for the viewer. CT is compressed with a small loss and other
  * uncompressed 16-bit images without; anything else is sent as it is. The stored file, which
@@ -157,13 +123,14 @@ export async function viewSlice(
 		}
 		const length = layout.rows * layout.columns * 2;
 		const offset = layout.offset + frame * length;
+		const { rows, columns, signed, bitsStored, step } = layout;
 		const pixels =
 			offset + length <= start.length
 				? start.slice(offset, offset + length)
 				: await read(file, offset, length);
 		return {
 			dicom: frame === 0 ? start.slice(0, layout.headerLength) : new Uint8Array(),
-			pixels: await encode(pixels, layout)
+			pixels: await encodeHtj2k({ frame: pixels, rows, columns, signed, bitsStored, step })
 		};
 	} finally {
 		await file.close();
