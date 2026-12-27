@@ -5,9 +5,10 @@
 	import { toast } from 'svelte-sonner';
 	import ConfirmDelete from '#lib/components/admin/confirm-delete.svelte';
 	import PasscodeForm from '#lib/components/admin/passcode-form.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,6 +27,11 @@
 		open = true;
 	}
 
+	function details({ itemIds, allowDownload }: (typeof data.passcodes)[number]): string {
+		const items = `${itemIds.length} ${itemIds.length === 1 ? 'item' : 'items'}`;
+		return ` · ${items}${allowDownload ? ' · Downloads allowed' : ''}`;
+	}
+
 	async function copy(text: string, what: string) {
 		try {
 			await navigator.clipboard.writeText(text);
@@ -38,95 +44,90 @@
 
 <svelte:head><title>Passcodes · Scans</title></svelte:head>
 
-<div class="flex flex-wrap items-end gap-4">
+<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
 	<div class="mr-auto">
-		<h1 class="text-2xl font-semibold tracking-tight">Passcodes</h1>
-		<p class="mt-1 text-sm text-muted-foreground">
+		<h1 class="text-xl font-semibold">Passcodes</h1>
+		<p class="mt-1 text-xs text-muted-foreground">
 			Each passcode opens only the items you select, until it expires.
 		</p>
 	</div>
-	<Button variant="outline" onclick={() => copy(`${location.origin}/`, 'Link')}>
-		<CopyIcon />Copy site link
-	</Button>
-	<Button onclick={() => edit(null)}><PlusIcon />New passcode</Button>
+	<div class="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+		<Button variant="soft" onclick={() => copy(`${location.origin}/`, 'Link')}>
+			<CopyIcon />Copy site link
+		</Button>
+		<Button onclick={() => edit(null)}><PlusIcon />New passcode</Button>
+	</div>
 </div>
 
 {#if data.passcodes.length === 0}
-	<p class="mt-12 text-sm text-muted-foreground">
-		No passcodes yet. Create one to share selected scans.
-	</p>
+	<Empty.Root class="mt-6 py-16">
+		<Empty.Description>No passcodes yet. Create one to share selected scans.</Empty.Description>
+	</Empty.Root>
 {:else}
-	<Table.Root class="mt-8">
-		<Table.Header>
-			<Table.Row>
-				<Table.Head>Label</Table.Head>
-				<Table.Head>Code</Table.Head>
-				<Table.Head>Expires</Table.Head>
-				<Table.Head>Downloads</Table.Head>
-				<Table.Head class="text-right">Items</Table.Head>
-				<Table.Head><span class="sr-only">Actions</span></Table.Head>
-			</Table.Row>
-		</Table.Header>
-		<Table.Body>
-			{#each data.passcodes as passcode (passcode.id)}
-				<Table.Row class={passcode.expired ? 'text-muted-foreground' : ''}>
-					<Table.Cell class="w-full max-w-0">
-						<span class="block truncate">{passcode.label}</span>
-					</Table.Cell>
-					<Table.Cell>
-						<div class="flex items-center gap-1">
-							<code class="font-mono tracking-widest">{passcode.code}</code>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Copy code for {passcode.label}"
-								onclick={() => copy(passcode.code, 'Code')}
-							>
-								<CopyIcon />
-							</Button>
-						</div>
-					</Table.Cell>
-					<Table.Cell class="whitespace-nowrap">
-						{#if passcode.expired}<span class="font-medium">Expired</span> ·{/if}
-						{dateFormat.format(passcode.expiresAt)}
-					</Table.Cell>
-					<Table.Cell>{passcode.allowDownload ? 'Allowed' : '—'}</Table.Cell>
-					<Table.Cell class="text-right tabular-nums">{passcode.itemIds.length}</Table.Cell>
-					<Table.Cell>
-						<div class="flex justify-end gap-1">
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Edit {passcode.label}"
-								onclick={() => edit(passcode.id)}
-							>
-								<PencilIcon />
-							</Button>
-							<ConfirmDelete
-								action="?/delete"
-								id={passcode.id}
-								title="Delete passcode?"
-								description="“{passcode.label}” stops working immediately, including for anyone signed in with it."
-								label="Delete {passcode.label}"
-							/>
-						</div>
-					</Table.Cell>
-				</Table.Row>
-			{/each}
-		</Table.Body>
-	</Table.Root>
+	<ul class="mt-6 flex flex-col gap-2">
+		{#each data.passcodes as passcode (passcode.id)}
+			<li
+				class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-card py-3 pr-2 pl-4 sm:flex-nowrap"
+			>
+				<div class="min-w-0 flex-1">
+					<div class="flex items-center gap-2">
+						<h2 class="truncate text-sm font-medium">{passcode.label}</h2>
+						{#if passcode.expired}<Badge variant="secondary">Expired</Badge>{/if}
+					</div>
+					<p class="truncate text-xs text-muted-foreground tabular-nums">
+						{passcode.expired ? '' : 'Expires '}{dateFormat.format(passcode.expiresAt)}<span
+							class="max-sm:hidden"
+						>
+							{details(passcode)}
+						</span>
+					</p>
+				</div>
+				<!-- On phones, the code gets a line of its own below. -->
+				<div class="flex items-center gap-1 max-sm:order-1 max-sm:w-full">
+					<code class="font-mono text-sm tracking-widest">{passcode.code}</code>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Copy code for {passcode.label}"
+						title="Copy code"
+						onclick={() => copy(passcode.code, 'Code')}
+					>
+						<CopyIcon />
+					</Button>
+				</div>
+				<div class="flex">
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Edit {passcode.label}"
+						title="Edit"
+						onclick={() => edit(passcode.id)}
+					>
+						<PencilIcon />
+					</Button>
+					<ConfirmDelete
+						action="?/delete"
+						id={passcode.id}
+						title="Delete passcode?"
+						description="“{passcode.label}” stops working immediately, including for anyone signed in with it."
+						label="Delete {passcode.label}"
+					/>
+				</div>
+			</li>
+		{/each}
+	</ul>
 {/if}
 
-<Sheet.Root bind:open>
-	<Sheet.Content class="w-full gap-0 sm:max-w-lg">
-		<Sheet.Header>
-			<Sheet.Title>{editing ? 'Edit passcode' : 'New passcode'}</Sheet.Title>
-			<Sheet.Description>
-				{editing ? editing.label : 'Choose a code and the items it opens.'}
-			</Sheet.Description>
-		</Sheet.Header>
+<Dialog.Root bind:open>
+	<Dialog.Content class="sm:max-w-160">
+		<Dialog.Title>{editing ? 'Edit passcode' : 'New passcode'}</Dialog.Title>
 		{#key editingId}
-			<PasscodeForm catalog={data.catalog} passcode={editing} onSaved={() => (open = false)} />
+			<PasscodeForm
+				catalog={data.catalog}
+				passcode={editing}
+				onCancel={() => (open = false)}
+				onSaved={() => (open = false)}
+			/>
 		{/key}
-	</Sheet.Content>
-</Sheet.Root>
+	</Dialog.Content>
+</Dialog.Root>

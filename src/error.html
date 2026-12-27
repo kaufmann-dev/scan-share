@@ -6,65 +6,87 @@
 		<meta name="robots" content="noindex" />
 		<title>Error %sveltekit.status% · Scans</title>
 		<style>
+			/* The values of the neutral accent: this page is shown when the app's own styles are not. */
 			:root {
 				color-scheme: light dark;
-				--background: #fff;
-				--foreground: oklch(0.21 0.006 265);
-				--muted: oklch(0.45 0.01 265);
-				--border: oklch(0.88 0.004 265);
-			}
-			@media (prefers-color-scheme: dark) {
-				:root {
-					--background: oklch(0.165 0.006 265);
-					--foreground: oklch(0.94 0.004 265);
-					--muted: oklch(0.72 0.008 265);
-					--border: oklch(0.32 0.007 265);
-				}
+				--background: light-dark(#fff, #0e0e0e);
+				--foreground: light-dark(#191919, #ececec);
+				--muted-foreground: light-dark(#5f5f5f, #a8a8a8);
+				--primary: light-dark(#191919, #f4f4f4);
+				--primary-foreground: light-dark(#fff, #0e0e0e);
 			}
 			body {
 				box-sizing: border-box;
 				display: grid;
-				place-items: center;
-				min-height: 100dvh;
+				place-content: center;
+				min-height: 100svh;
 				margin: 0;
 				padding: 1rem;
 				background: var(--background);
 				color: var(--foreground);
-				font-family: system-ui, sans-serif;
-				text-align: center;
+				font:
+					0.875rem/1.5 'Inter Variable',
+					Inter,
+					system-ui,
+					sans-serif;
 			}
 			main {
-				max-width: 28rem;
+				width: min(20rem, 100vw - 2rem);
+			}
+			svg {
+				display: block;
+				width: 2.5rem;
+				margin-bottom: 1.5rem;
+				color: var(--primary);
 			}
 			h1 {
 				margin: 0;
-				font-size: 1.25rem;
+				font-size: 1.5rem;
+				line-height: 1.33;
 				font-weight: 600;
 			}
 			p {
-				color: var(--muted);
-				line-height: 1.5;
+				margin: 0.5rem 0 0;
+				color: var(--muted-foreground);
+			}
+			p:last-child {
+				margin-top: 1.5rem;
+				font-size: 0.75rem;
 			}
 			a {
-				display: inline-block;
-				padding: 0.5rem 1rem;
-				border: 1px solid var(--border);
-				border-radius: 0.375rem;
-				color: inherit;
-				font-weight: 500;
+				display: block;
+				margin-top: 1.5rem;
+				padding: 0.625rem 1rem;
+				border-radius: 9999px;
+				background: var(--primary);
+				color: var(--primary-foreground);
+				font-weight: 600;
+				line-height: 1.25rem;
+				text-align: center;
 				text-decoration: none;
 			}
 			a:focus-visible {
-				outline: 2px solid currentColor;
+				outline: 2px solid var(--primary);
 				outline-offset: 2px;
 			}
 		</style>
 	</head>
 	<body>
 		<main>
+			<svg
+				viewBox="0 0 32 32"
+				aria-hidden="true"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="3"
+			>
+				<path d="M4.5 11.5v-7h7M27.5 11.5v-7h-7M27.5 20.5v7h-7M4.5 20.5v7h7" />
+				<circle cx="16" cy="16" r="5" fill="currentColor" stroke="none" />
+			</svg>
 			<h1>Something went wrong</h1>
-			<p>%sveltekit.error.message% (error %sveltekit.status%)</p>
+			<p>%sveltekit.error.message%</p>
 			<a href="/">Back to start</a>
+			<p>Error %sveltekit.status%</p>
 		</main>
 	</body>
 </html>

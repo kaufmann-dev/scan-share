@@ -7,15 +7,15 @@
 </script>
 
 <div class="min-h-0 flex-1 overflow-y-auto">
-	<div class="mx-auto w-full max-w-3xl px-4 py-8">
+	<div class="mx-auto w-full max-w-3xl px-4 pt-3 pb-16 md:px-6">
 		{#if reports.length === 0}
 			<p class="text-sm text-muted-foreground">This report has no readable content.</p>
 		{/if}
 		{#each reports as report, i (i)}
-			<article class={i > 0 ? 'mt-12 border-t pt-8' : ''}>
-				<h2 class="text-xl font-semibold tracking-tight">{report.title}</h2>
+			<article class={i > 0 ? 'mt-10' : ''}>
+				<h2 class="text-xl font-semibold">{report.title}</h2>
 				{#if report.header.length}
-					<dl class="mt-4">
+					<dl class="mt-3">
 						{#each report.header as entry, j (j)}
 							<SrField label={entry.label} value={entry.value} />
 						{/each}

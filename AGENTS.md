@@ -60,9 +60,10 @@ pnpm db:generate --name <name>    # After editing src/lib/server/db/schema.ts
 
 - This is Svelte 5 in runes mode. Use `$props`, `$state` and `$derived`, and use `$effect` only to sync external libraries. Use `onclick`-style attributes, snippets and `{@attach}`, not legacy syntax.
 - Use the Svelte MCP (`list-sections`, `get-documentation`, `svelte-autofixer`) when writing Svelte code.
-- Import shadcn-svelte components from `#lib/components/ui/`. Never run the shadcn CLI to add or remove components. Those files are excluded from Prettier and ESLint.
-- Build single-choice option groups with `#lib/components/segmented`, not raw `ToggleGroup`. It keeps one option selected and gives every group the same look.
-- Give controls that act like form fields (segments, toggles, select-style menu triggers) the input surface from `#lib/components/field-surface`, not the outline button style. Selected items use the primary fill, including on hover.
-- Keep the visual rules in `src/routes/layout.css`: softly rounded corners, muted cool-neutral surfaces instead of pure black/white, and shadcn's default subtle shadows and transitions. Imaging viewports stay pure black.
+- Import shadcn-svelte components from `#lib/components/ui/`. Never run the shadcn CLI to add or remove components. Those files are adapted to the design system and excluded from Prettier and ESLint.
+- Build single-choice option groups with `#lib/components/segmented`, not raw `ToggleGroup`. It keeps one option selected.
+- The interface uses the `design-system` skill. `src/routes/theme.css` and `src/routes/theme.tailwind.css` are copies from it: never edit them here. The accent is `data-accent` on `<html>`, in `src/app.html`. Do not define other accents. `src/error.html` repeats the accent's values, because it is shown without the app's styles.
+- Imaging viewports stay pure black in both themes: give them `dark bg-viewport text-foreground`, so that everything on them uses the dark theme.
+- Build viewer toolbars from `Toolbar` and `ToolbarGroup` in `src/lib/viewer/`. Offer only controls that act on the visible panes. A bits-ui slider can call `onValueChange` when it mounts, so its handler must work before the volume is ready.
 - Build internal links with `resolve()` from `$app/paths`, as ESLint enforces.
 - The login page (`src/routes/+page.svelte`) is the only public page. The Imprint and Privacy links (`#lib/components/legal-links.svelte`) appear there and on the viewer overview (`/view`, `/view/projects/[projectId]`), not on item views or in `/admin`.

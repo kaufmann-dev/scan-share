@@ -68,45 +68,39 @@
 		if (item.kind === 'pdf') return FileTextIcon;
 		return item.volume ? LayersIcon : ImageIcon;
 	});
-	const detail = $derived(
-		[itemTypeText(item), item.instanceCount > 1 ? `${item.instanceCount} images` : null]
-			.filter(Boolean)
-			.join(' · ')
-	);
+	const count = $derived(item.instanceCount > 1 ? ` · ${item.instanceCount} images` : '');
 </script>
 
-<div class="relative min-w-0">
-	<a
-		href={resolve('/view/[itemId]', { itemId: item.id })}
-		class="group flex min-w-0 flex-col rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+<li class="relative flex min-w-0 flex-col overflow-hidden rounded-lg bg-card hover:tint-muted">
+	<div
+		class="dark flex aspect-square items-center justify-center bg-viewport text-muted-foreground"
+		{@attach lazyThumbnail}
 	>
-		<div
-			class="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-black text-neutral-500"
-			{@attach lazyThumbnail}
+		{#if src}
+			<img
+				{src}
+				alt=""
+				loading="lazy"
+				decoding="async"
+				class="h-full w-full object-contain"
+				onerror={() => (storedFailed = true)}
+			/>
+		{:else}
+			<Icon class="size-10" aria-hidden="true" />
+		{/if}
+	</div>
+	<div class="p-3 @2xl:px-4">
+		<a
+			href={resolve('/view/[itemId]', { itemId: item.id })}
+			title={item.label}
+			class="stretched-link block truncate text-sm font-medium"
 		>
-			{#if src}
-				<img
-					{src}
-					alt=""
-					loading="lazy"
-					decoding="async"
-					class="h-full w-full object-contain"
-					onerror={() => (storedFailed = true)}
-				/>
-			{:else}
-				<Icon class="size-10" aria-hidden="true" />
-			{/if}
-			{#if item.volume}
-				<span
-					class="absolute top-2 left-2 rounded-md bg-white/85 px-1.5 py-0.5 text-xs font-semibold text-neutral-800"
-				>
-					3D
-				</span>
-			{/if}
-		</div>
-		<span class="mt-2 truncate text-sm font-medium group-hover:underline">{item.label}</span>
-		<span class="truncate text-xs text-muted-foreground">{detail}</span>
-	</a>
+			{item.label}
+		</a>
+		<p class="truncate text-xs text-muted-foreground">
+			{itemTypeText(item)}<span class="@max-md:hidden">{count}</span>
+		</p>
+	</div>
 	{#if download}
 		<Button
 			variant="ghost"
@@ -115,9 +109,9 @@
 			download
 			aria-label="Download {item.label}"
 			title="Download"
-			class="absolute top-2 right-2 rounded-md bg-white/85 text-neutral-800 hover:bg-white hover:text-neutral-800 dark:hover:bg-white"
+			class="absolute top-2 right-2 bg-card text-foreground hover:bg-card hover:tint-accent"
 		>
 			<DownloadIcon />
 		</Button>
 	{/if}
-</div>
+</li>

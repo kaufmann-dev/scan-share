@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
 	import { SvelteMap } from 'svelte/reactivity';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import ZoomInIcon from '@lucide/svelte/icons/zoom-in';
 	import ZoomOutIcon from '@lucide/svelte/icons/zoom-out';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import MouseHint from './mouse-hint.svelte';
+	import ResetButton from './reset-button.svelte';
+	import Toolbar from './toolbar.svelte';
+	import ToolbarGroup from './toolbar-group.svelte';
 
 	let { instanceId }: { instanceId: string } = $props();
 
@@ -106,42 +108,40 @@
 	};
 </script>
 
-<div
-	class="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1.5"
-	role="toolbar"
-	aria-label="Photo tools"
->
-	<Button
-		variant="ghost"
-		size="icon-sm"
-		aria-label="Zoom out"
-		title="Zoom out"
-		disabled={phase !== 'ready' || view.scale <= 1}
-		onclick={() => zoomCenter(1 / 1.5)}
-	>
-		<ZoomOutIcon />
-	</Button>
-	<span class="w-12 text-center text-xs text-muted-foreground tabular-nums">
-		{Math.round(view.scale * 100)}%
-	</span>
-	<Button
-		variant="ghost"
-		size="icon-sm"
-		aria-label="Zoom in"
-		title="Zoom in"
-		disabled={phase !== 'ready' || view.scale >= MAX_SCALE}
-		onclick={() => zoomCenter(1.5)}
-	>
-		<ZoomInIcon />
-	</Button>
-	<Button variant="ghost" size="sm" class="ml-auto" onclick={reset}>
-		<RotateCcwIcon />Reset view
-	</Button>
-</div>
+<Toolbar label="Photo tools">
+	<ToolbarGroup>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom out"
+			title="Zoom out"
+			disabled={phase !== 'ready' || view.scale <= 1}
+			onclick={() => zoomCenter(1 / 1.5)}
+		>
+			<ZoomOutIcon />
+		</Button>
+		<span class="w-12 text-center text-xs text-muted-foreground tabular-nums">
+			{Math.round(view.scale * 100)}%
+		</span>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom in"
+			title="Zoom in"
+			disabled={phase !== 'ready' || view.scale >= MAX_SCALE}
+			onclick={() => zoomCenter(1.5)}
+		>
+			<ZoomInIcon />
+		</Button>
+	</ToolbarGroup>
+	<ToolbarGroup>
+		<ResetButton onclick={reset} />
+	</ToolbarGroup>
+</Toolbar>
 <MouseHint text="Wheel: zoom · Left-drag: pan · Double-click: fit" />
 
 <div
-	class="relative min-h-0 flex-1 touch-none overflow-hidden bg-black select-none"
+	class="dark relative min-h-0 flex-1 touch-none overflow-hidden bg-viewport text-foreground select-none"
 	bind:this={container}
 	{@attach wheelZoom}
 	{@attach keepInView}
@@ -171,7 +171,7 @@
 		onerror={() => (phase = 'error')}
 	/>
 	{#if phase !== 'ready'}
-		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm text-neutral-200">
+		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm">
 			{#if phase === 'error'}
 				<p role="alert">This photo could not be loaded. Reload the page to try again.</p>
 			{:else}

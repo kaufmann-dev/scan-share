@@ -139,7 +139,7 @@
 	onReset={reset}
 />
 
-<div class="relative min-h-0 flex-1 bg-black">
+<div class="dark relative min-h-0 flex-1 bg-viewport text-foreground">
 	<div
 		class="h-full w-full"
 		bind:this={element}
@@ -149,7 +149,7 @@
 	></div>
 
 	{#if phase !== 'ready'}
-		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm text-neutral-200">
+		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm">
 			{#if phase === 'error'}
 				<p role="alert">This image could not be loaded. Reload the page to try again.</p>
 			{:else}
@@ -163,7 +163,7 @@
 </div>
 
 {#if imageIds.length > 1}
-	<div class="flex shrink-0 items-center gap-4 border-t px-4 py-3">
+	<div class="flex shrink-0 items-center gap-4 px-4 py-3 md:px-6">
 		<Slider
 			type="single"
 			min={0}
@@ -174,7 +174,7 @@
 			aria-label="Image"
 			class="flex-1"
 		/>
-		<span class="w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+		<span class="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
 			{index + 1} / {imageIds.length}
 		</span>
 	</div>

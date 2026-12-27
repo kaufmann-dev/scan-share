@@ -2,6 +2,8 @@
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import DownloadIcon from '@lucide/svelte/icons/download';
+	import SignOutButton from '#lib/components/sign-out-button.svelte';
+	import ThemeToggle from '#lib/components/theme-toggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { downloadHref } from '#lib/download.js';
 	import { itemTypeText } from '#lib/item-kind.js';
@@ -27,35 +29,34 @@
 
 <svelte:head><title>{item.label} · Scans</title></svelte:head>
 
-<div class="flex shrink-0 items-center gap-3 border-b px-2 py-2">
+<header class="flex shrink-0 items-center gap-2 bg-background px-4 py-3 md:px-6">
 	<Button
 		variant="ghost"
 		size="icon"
+		class="-ml-2.5"
 		href={resolve('/view/projects/[projectId]', { projectId: item.projectId })}
 		aria-label="Back to all scans"
+		title="Back to all scans"
 	>
 		<ArrowLeftIcon />
 	</Button>
-	<div class="min-w-0">
+	<div class="mr-auto min-w-0">
 		<h1 class="truncate text-sm font-semibold">{item.label}</h1>
 		<p class="truncate text-xs text-muted-foreground">
 			{[itemTypeText(item), study].filter(Boolean).join(' · ')}
 		</p>
 	</div>
 	{#if data.canDownload}
-		<Button
-			variant="ghost"
-			size="icon"
-			class="ml-auto"
-			href={downloadHref({ item: item.id })}
-			download
-			aria-label="Download"
-			title="Download"
-		>
-			<DownloadIcon />
+		<Button variant="soft" class="max-sm:px-3" href={downloadHref({ item: item.id })} download>
+			<DownloadIcon class="size-4.5 sm:size-4" /><span class="max-sm:sr-only">Download</span>
 		</Button>
 	{/if}
-</div>
+	<!-- Phones need the space for the name; both are on the overview, one step back. -->
+	<div class="flex gap-2 max-sm:hidden">
+		<ThemeToggle />
+		<SignOutButton role={data.role} />
+	</div>
+</header>
 
 {#key item.id}
 	{#if item.kind === 'stl'}
@@ -70,10 +71,7 @@
 		<DicomVolumeViewer itemId={item.id} instances={data.instances} modality={item.modality} />
 	{:else}
 		{#if item.volume}
-			<p
-				class="shrink-0 border-b bg-background px-3 py-1 text-xs text-muted-foreground"
-				role="status"
-			>
+			<p class="shrink-0 px-4 pb-2 text-xs text-muted-foreground md:px-6" role="status">
 				This browser cannot display 3D views right now, so only the slices are shown. Turn on
 				hardware acceleration or restart the browser, then reload the page.
 			</p>

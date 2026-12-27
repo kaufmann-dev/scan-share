@@ -27,7 +27,7 @@
 		{#if node.name}
 			<h3 class={depth === 0 ? 'text-base font-semibold' : 'text-sm font-semibold'}>{node.name}</h3>
 		{/if}
-		<div class={depth > 0 ? 'border-l pl-4' : ''}>
+		<div class={depth > 0 ? 'pl-4' : ''}>
 			{#each node.children as child, i (i)}
 				<SrNodeView node={child} depth={depth + 1} parentName={node.name} />
 			{/each}
@@ -36,7 +36,7 @@
 {:else if isProse}
 	<div class="mt-3">
 		{#if showName}<p class="text-xs text-muted-foreground">{node.name}</p>{/if}
-		<p class="mt-1 whitespace-pre-line">{node.value}</p>
+		<p class="mt-1 text-base whitespace-pre-line">{node.value}</p>
 	</div>
 {:else}
 	<dl>

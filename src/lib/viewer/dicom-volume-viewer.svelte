@@ -15,10 +15,8 @@
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
-	import { FIELD_SURFACE } from '#lib/components/field-surface.js';
 	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
 	import { buttonVariants } from '#lib/components/ui/button/index.js';
-	import { cn } from '#lib/utils.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Slider } from '#lib/components/ui/slider/index.js';
 	import {
@@ -37,6 +35,7 @@
 	import { MOUSE_HINTS_3D } from './mouse-hints';
 	import { loadVolume, releaseVolume } from './volume-loader';
 	import { presetThreshold, shiftPreset, THRESHOLD_SHIFT } from './volume-threshold';
+	import ToolbarGroup from './toolbar-group.svelte';
 	import ViewerToolbar from './viewer-toolbar.svelte';
 
 	let {
@@ -83,11 +82,16 @@
 	let layout: Layout = $state('grid');
 	// Phones are too small for four panes, so they offer single panes only.
 	const isMobile = new IsMobile();
-	const shownLayout: Layout = $derived(isMobile.current && layout === 'grid' ? 'axial' : layout);
+	const shownLayout = $derived(
+		(isMobile.current && layout === 'grid' ? 'axial' : layout) as Layout
+	);
 	// Crosshairs only help when the other planes are visible, so single panes drop them.
 	// Switching between single panes keeps the same tools, so the bindings are not reapplied.
 	const singlePane = $derived(shownLayout !== 'grid');
 	const tools = $derived(singlePane ? TOOLS.filter((t) => t !== 'crosshairs') : TOOLS);
+	// The toolbar offers only what acts on the visible panes.
+	const showsSlices = $derived(shownLayout !== '3d');
+	const shows3d = $derived(shownLayout === 'grid' || shownLayout === '3d');
 	const activePrimary = $derived(tools.includes(primary) ? primary : 'scroll');
 	// The page re-creates this component per item, so the initial modality is sufficient.
 	let vrReady = $state(false);
@@ -95,7 +99,7 @@
 	const basePreset = $derived(CONSTANTS.VIEWPORT_PRESETS.find((p) => p.name === vrPreset)!);
 	// HU thresholds only make sense for CT; MR intensities have no fixed scale.
 	const baseThreshold = $derived(modality === 'CT' ? presetThreshold(basePreset) : null);
-	let vrThreshold = $state(0);
+	let vrThreshold = $state(untrack(() => baseThreshold ?? 0));
 
 	let engine: RenderingEngine | undefined;
 	let mprGroup: ToolTypes.IToolGroup | undefined;
@@ -226,9 +230,10 @@
 		engine.renderViewports(orthoIds);
 	}
 
+	/** Does nothing until the volume is attached: the slider can report a value when it appears. */
 	function applyVrPreset() {
-		const viewport = engine?.getViewport(viewportIds['3d']) as Types.IVolumeViewport | undefined;
-		if (!viewport) return;
+		if (!engine || !vrReady) return;
+		const viewport = engine.getViewport(viewportIds['3d']) as Types.IVolumeViewport;
 		utilities.applyPreset(
 			viewport.getDefaultActor().actor as Types.VolumeActor,
 			baseThreshold === null ? basePreset : shiftPreset(basePreset, vrThreshold - baseThreshold)
@@ -265,84 +270,96 @@
 </script>
 
 <ViewerToolbar
-	{tools}
+	tools={showsSlices ? tools : []}
 	primary={activePrimary}
 	onPrimary={(tool) => (primary = tool)}
-	presets={modality === 'CT' ? CT_WINDOW_PRESETS : []}
+	presets={showsSlices && modality === 'CT' ? CT_WINDOW_PRESETS : []}
 	onPreset={applyWindow}
 	onReset={reset}
+	hint={showsSlices ? undefined : MOUSE_HINTS_3D}
 >
-	<Segmented.Root
-		size="sm"
-		value={shownLayout}
-		onValueChange={(value) => (layout = value as Layout)}
-		aria-label="Layout"
-	>
-		{#if !isMobile.current}
-			<Segmented.Item value="grid"><LayoutGridIcon />All</Segmented.Item>
-		{/if}
-		{#each PANES as pane (pane.id)}
-			<Segmented.Item value={pane.id}>{pane.label}</Segmented.Item>
-		{/each}
-	</Segmented.Root>
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger
-			class={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), FIELD_SURFACE)}
-			disabled={!vrReady}
-			aria-label="3D preset: {vrPreset}"
+	<ToolbarGroup>
+		<Segmented.Root
+			size="sm"
+			value={shownLayout}
+			onValueChange={(value) => (layout = value as Layout)}
+			aria-label="Layout"
 		>
-			<BoxIcon />3D: {vrPreset}<ChevronDownIcon class="text-muted-foreground" />
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="end" class="min-w-64">
-			<DropdownMenu.Label>3D presets</DropdownMenu.Label>
-			<DropdownMenu.RadioGroup
-				value={vrPreset}
-				onValueChange={(value) => {
-					vrPreset = value;
-					resetVrThreshold();
-					applyVrPreset();
-				}}
-			>
-				{#each VR_PRESETS as name (name)}
-					<DropdownMenu.RadioItem value={name}>{name}</DropdownMenu.RadioItem>
-				{/each}
-			</DropdownMenu.RadioGroup>
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
-	{#if baseThreshold !== null}
-		<div class="flex items-center gap-2 text-sm">
-			<span class="text-muted-foreground">Threshold</span>
-			<Slider
-				type="single"
-				class="w-32"
-				min={baseThreshold - THRESHOLD_SHIFT.below}
-				max={baseThreshold + THRESHOLD_SHIFT.above}
-				step={THRESHOLD_SHIFT.step}
-				value={vrThreshold}
-				onValueChange={(value) => {
-					vrThreshold = value;
-					adaptiveQuality?.interact();
-					applyVrPreset();
-				}}
-				disabled={!vrReady}
-				aria-label="3D threshold in HU"
-			/>
-			<span class="min-w-16 text-right tabular-nums">{Math.round(vrThreshold)} HU</span>
-		</div>
-	{/if}
+			{#if !isMobile.current}
+				<Segmented.Item value="grid"><LayoutGridIcon />All</Segmented.Item>
+			{/if}
+			{#each PANES as pane (pane.id)}
+				<Segmented.Item value={pane.id}>{pane.label}</Segmented.Item>
+			{/each}
+		</Segmented.Root>
+	</ToolbarGroup>
+	{#if shows3d}{@render controls3d()}{/if}
 </ViewerToolbar>
 
-<div class="relative min-h-0 flex-1 bg-black" bind:this={container}>
+{#snippet controls3d()}
+	<!-- On phones, Reset stays beside the layout. -->
+	<ToolbarGroup class="max-sm:order-last max-sm:w-full">
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger
+				class={buttonVariants({ variant: 'secondary', size: 'sm' })}
+				disabled={!vrReady}
+				aria-label="3D preset: {vrPreset}"
+			>
+				<BoxIcon />3D: {vrPreset}<ChevronDownIcon />
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="min-w-64">
+				<DropdownMenu.Label>3D presets</DropdownMenu.Label>
+				<DropdownMenu.RadioGroup
+					value={vrPreset}
+					onValueChange={(value) => {
+						vrPreset = value;
+						resetVrThreshold();
+						applyVrPreset();
+					}}
+				>
+					{#each VR_PRESETS as name (name)}
+						<DropdownMenu.RadioItem value={name}>{name}</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{#if baseThreshold !== null}
+			<div class="flex items-center gap-2 text-sm max-sm:flex-1">
+				<span class="text-muted-foreground max-sm:sr-only">Threshold</span>
+				<Slider
+					type="single"
+					class="min-w-20 sm:w-24 min-[90rem]:w-32"
+					min={baseThreshold - THRESHOLD_SHIFT.below}
+					max={baseThreshold + THRESHOLD_SHIFT.above}
+					step={THRESHOLD_SHIFT.step}
+					value={vrThreshold}
+					onValueChange={(value) => {
+						vrThreshold = value;
+						adaptiveQuality?.interact();
+						applyVrPreset();
+					}}
+					disabled={!vrReady}
+					aria-label="3D threshold in HU"
+				/>
+				<span class="min-w-14 text-right whitespace-nowrap tabular-nums">
+					{Math.round(vrThreshold)} HU
+				</span>
+			</div>
+		{/if}
+	</ToolbarGroup>
+{/snippet}
+
+<div class="dark relative min-h-0 flex-1 bg-viewport text-foreground" bind:this={container}>
 	<div
 		class={[
-			'grid h-full w-full gap-px bg-neutral-800',
+			'grid h-full w-full gap-px bg-border',
 			shownLayout === 'grid' ? 'grid-cols-2 grid-rows-2' : 'grid-cols-1'
 		]}
 	>
 		{#each PANES as pane (pane.id)}
 			<div
 				class={[
-					'relative min-h-0 min-w-0 bg-black',
+					'relative min-h-0 min-w-0 bg-viewport',
 					shownLayout !== 'grid' && shownLayout !== pane.id && 'hidden'
 				]}
 			>
@@ -353,21 +370,19 @@
 					role="img"
 					aria-label="{pane.label} view"
 				></div>
-				<span
-					class="pointer-events-none absolute top-1 left-2 text-xs font-medium text-neutral-300"
-				>
+				<span class="pointer-events-none absolute top-2 left-3 text-xs font-medium">
 					{pane.label}
 				</span>
-				{#if pane.id === '3d' && vrReady}
+				{#if pane.id === '3d' && vrReady && shownLayout === 'grid'}
 					<span
-						class="pointer-events-none absolute bottom-1 left-2 text-xs text-neutral-400 pointer-coarse:hidden"
+						class="pointer-events-none absolute bottom-1 left-1.5 rounded-sm bg-viewport px-1.5 py-1 text-xs text-muted-foreground pointer-coarse:hidden"
 					>
 						{MOUSE_HINTS_3D}
 					</span>
 				{/if}
 				{#if pane.id === '3d' && phase === 'ready' && !vrReady}
 					<p
-						class="absolute inset-0 flex items-center justify-center text-sm text-neutral-300"
+						class="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-muted-foreground"
 						role="status"
 					>
 						3D view appears when all slices are loaded…
@@ -378,13 +393,11 @@
 	</div>
 
 	{#if phase !== 'ready'}
-		<div
-			class="absolute inset-0 flex items-center justify-center bg-black/90 px-4 text-neutral-200"
-		>
+		<div class="absolute inset-0 flex items-center justify-center bg-viewport px-4 text-sm">
 			{#if phase === 'error'}
 				<p role="alert">This series could not be loaded. Reload the page to try again.</p>
 			{:else}
-				<div class="w-full max-w-xs text-center text-sm" role="status">
+				<div class="w-full max-w-xs text-center" role="status">
 					<p>Loading images…</p>
 					<Progress class="mt-3" value={loaded} max={1} />
 				</div>
@@ -392,14 +405,14 @@
 		</div>
 	{:else if !complete}
 		<div
-			class="pointer-events-none absolute bottom-3 left-1/2 w-64 -translate-x-1/2 rounded-md bg-black/80 px-3 py-2 text-center text-xs text-neutral-200"
+			class="pointer-events-none absolute bottom-3 left-1/2 w-72 -translate-x-1/2 rounded-lg border bg-popover px-4 py-3 text-center text-xs"
 			role="status"
 		>
 			<p>Preview: loading full detail, {Math.floor(loaded * 100)}%</p>
 			<Progress class="mt-2" value={loaded} max={1} />
 		</div>
 	{:else if lossy}
-		<span class="pointer-events-none absolute top-1 right-2 text-xs text-neutral-400">
+		<span class="pointer-events-none absolute top-2 right-3 text-xs text-muted-foreground">
 			Compressed for viewing
 		</span>
 	{/if}

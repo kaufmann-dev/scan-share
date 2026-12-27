@@ -192,7 +192,10 @@
 />
 
 <section
-	class={['border border-dashed p-6', dragging ? 'border-foreground bg-muted' : 'border-border']}
+	class={[
+		'rounded-lg border border-dashed p-6',
+		dragging ? 'border-primary bg-primary-soft' : 'border-border'
+	]}
 	aria-label="Upload"
 	ondragover={(e) => {
 		e.preventDefault();
@@ -201,16 +204,19 @@
 	ondragleave={() => (dragging = false)}
 	ondrop={onDrop}
 >
-	<p class="text-sm">
+	<p class="text-sm font-medium">
 		Drop DICOM folders here, or STL models, photos (JPEG, PNG, GIF, WebP, AVIF) and PDFs as
-		individual files, or choose them. DICOM files are recognized by content, so folders without file
-		extensions work too. Photos and PDFs inside folders are skipped.
+		individual files, or choose them.
 	</p>
-	<div class="mt-4 flex flex-wrap gap-2">
-		<Button variant="outline" disabled={running} onclick={() => folderInput.click()}>
+	<p class="mt-1 text-xs text-muted-foreground">
+		DICOM files are recognized by content, so folders without file extensions work too. Photos and
+		PDFs inside folders are skipped.
+	</p>
+	<div class="mt-4 flex gap-2 max-sm:*:flex-1">
+		<Button disabled={running} onclick={() => folderInput.click()}>
 			<FolderUpIcon />Choose folder
 		</Button>
-		<Button variant="outline" disabled={running} onclick={() => filesInput.click()}>
+		<Button variant="soft" disabled={running} onclick={() => filesInput.click()}>
 			<FilesIcon />Choose files
 		</Button>
 	</div>
@@ -232,8 +238,8 @@
 
 	{#if running || finished}
 		<div class="mt-6" role="status">
-			<div class="flex justify-between text-sm">
-				<span>
+			<div class="flex flex-wrap justify-between gap-x-4 text-sm">
+				<span class="font-medium">
 					{#if !running}Upload finished{:else if previews}Creating previews…{:else}Uploading…{/if}
 				</span>
 				<span class="tabular-nums">
@@ -261,7 +267,7 @@
 					an admin opens the project.
 				</p>
 			{/if}
-			{#if failure}<p class="mt-2 text-sm text-destructive" role="alert">{failure}</p>{/if}
+			{#if failure}<p class="mt-2 text-xs text-destructive" role="alert">{failure}</p>{/if}
 		</div>
 	{/if}
 </section>

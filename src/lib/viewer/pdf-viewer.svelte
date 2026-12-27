@@ -5,6 +5,8 @@
 	import ZoomOutIcon from '@lucide/svelte/icons/zoom-out';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Progress } from '#lib/components/ui/progress/index.js';
+	import Toolbar from './toolbar.svelte';
+	import ToolbarGroup from './toolbar-group.svelte';
 	import { openPdf, renderPage, type PDFDocumentLoadingTask, type PDFPageProxy } from './pdf';
 
 	let { instanceId }: { instanceId: string } = $props();
@@ -113,48 +115,46 @@
 	}
 </script>
 
-<div
-	class="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1.5"
-	role="toolbar"
-	aria-label="Document tools"
->
-	<Button
-		variant="ghost"
-		size="icon-sm"
-		aria-label="Zoom out"
-		title="Zoom out"
-		disabled={phase !== 'ready' || zoom <= MIN_ZOOM}
-		onclick={() => setZoom(zoom / 1.25)}
-	>
-		<ZoomOutIcon />
-	</Button>
-	<span class="w-12 text-center text-xs text-muted-foreground tabular-nums">
-		{phase === 'ready' ? `${Math.round((scale / CSS_PER_POINT) * 100)}%` : ''}
-	</span>
-	<Button
-		variant="ghost"
-		size="icon-sm"
-		aria-label="Zoom in"
-		title="Zoom in"
-		disabled={phase !== 'ready' || zoom >= MAX_ZOOM}
-		onclick={() => setZoom(zoom * 1.25)}
-	>
-		<ZoomInIcon />
-	</Button>
-	<Button
-		variant="ghost"
-		size="sm"
-		disabled={phase !== 'ready' || zoom === 1}
-		onclick={() => setZoom(1)}
-	>
-		Fit width
-	</Button>
+<Toolbar label="Document tools">
+	<ToolbarGroup>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom out"
+			title="Zoom out"
+			disabled={phase !== 'ready' || zoom <= MIN_ZOOM}
+			onclick={() => setZoom(zoom / 1.25)}
+		>
+			<ZoomOutIcon />
+		</Button>
+		<span class="w-12 text-center text-xs text-muted-foreground tabular-nums">
+			{phase === 'ready' ? `${Math.round((scale / CSS_PER_POINT) * 100)}%` : ''}
+		</span>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label="Zoom in"
+			title="Zoom in"
+			disabled={phase !== 'ready' || zoom >= MAX_ZOOM}
+			onclick={() => setZoom(zoom * 1.25)}
+		>
+			<ZoomInIcon />
+		</Button>
+		<Button
+			variant="ghost"
+			size="sm"
+			disabled={phase !== 'ready' || zoom === 1}
+			onclick={() => setZoom(1)}
+		>
+			Fit width
+		</Button>
+	</ToolbarGroup>
 	{#if phase === 'ready'}
-		<span class="ml-auto px-2 text-xs text-muted-foreground tabular-nums" aria-live="polite">
+		<span class="ml-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
 			Page {current} / {pages.length}
 		</span>
 	{/if}
-</div>
+</Toolbar>
 
 <div class="relative min-h-0 flex-1 overflow-auto bg-muted" bind:this={container} {onscroll}>
 	{#if phase === 'ready'}
@@ -167,7 +167,7 @@
 				{@const viewport = page.getViewport({ scale })}
 				<div
 					bind:this={pageElements[index]}
-					class="shrink-0 bg-white shadow-sm"
+					class="shrink-0 bg-paper"
 					style:width="{Math.floor(viewport.width)}px"
 					style:height="{Math.floor(viewport.height)}px"
 				>

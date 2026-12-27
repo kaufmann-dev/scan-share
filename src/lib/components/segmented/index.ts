@@ -1,4 +1,4 @@
+import { ToggleGroupItem as Item } from '#lib/components/ui/toggle-group/index.js';
 import Root from './segmented.svelte';
-import Item from './segmented-item.svelte';
 
 export { Root, Item };

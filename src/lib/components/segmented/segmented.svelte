@@ -23,7 +23,6 @@
 <ToggleGroup.Root
 	type="single"
 	{size}
-	variant="outline"
 	bind:value={() => value, (next) => next && onValueChange(next)}
 	class={className}
 	{...restProps}

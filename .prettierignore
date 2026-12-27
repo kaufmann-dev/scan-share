@@ -16,3 +16,7 @@ bun.lockb
 /.gemini/
 /.opencode/
 /src/lib/components/ui/
+
+# Copies from the design-system skill
+/src/routes/theme.css
+/src/routes/theme.tailwind.css

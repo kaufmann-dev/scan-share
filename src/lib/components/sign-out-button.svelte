@@ -14,14 +14,16 @@
 	}
 </script>
 
+{#snippet label()}
+	<LogOutIcon class="size-4.5 sm:size-4" /><span class="max-sm:sr-only">Sign out</span>
+{/snippet}
+
 {#if role === 'admin'}
-	<Button variant="ghost" size="sm" disabled={pending} onclick={adminSignOut} aria-label="Sign out">
-		<LogOutIcon /><span class="hidden sm:inline">Sign out</span>
+	<Button variant="secondary" class="max-sm:px-3" disabled={pending} onclick={adminSignOut}>
+		{@render label()}
 	</Button>
 {:else}
 	<form method="POST" action="/logout">
-		<Button type="submit" variant="ghost" size="sm" aria-label="Sign out">
-			<LogOutIcon /><span class="hidden sm:inline">Sign out</span>
-		</Button>
+		<Button type="submit" variant="secondary" class="max-sm:px-3">{@render label()}</Button>
 	</form>
 {/if}

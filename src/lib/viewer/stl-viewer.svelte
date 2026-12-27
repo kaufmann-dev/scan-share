@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import { Mesh, MOUSE, Sphere, Vector3, WebGLRenderer } from 'three';
 	import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 	import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { Progress } from '#lib/components/ui/progress/index.js';
-	import { FIELD_SURFACE } from '#lib/components/field-surface.js';
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
-	import { cn } from '#lib/utils.js';
 	import MouseHint from './mouse-hint.svelte';
+	import ResetButton from './reset-button.svelte';
+	import Toolbar from './toolbar.svelte';
+	import ToolbarGroup from './toolbar-group.svelte';
 	import { rangedDownload } from './ranged-download';
 	import { MOUSE_HINTS_3D } from './mouse-hints';
 	import { addModel, createStlScene, frameModel } from './stl-scene';
@@ -110,39 +109,33 @@
 	});
 </script>
 
-<div
-	class="flex shrink-0 flex-wrap items-center gap-2 border-b bg-background px-2 py-1.5"
-	role="toolbar"
-	aria-label="Model tools"
->
-	<Toggle
-		size="sm"
-		class={cn(
-			FIELD_SURFACE,
-			'aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground'
-		)}
-		bind:pressed={
-			() => wireframe,
-			(value) => {
-				wireframe = value;
-				setWireframe(value);
+<Toolbar label="Model tools">
+	<ToolbarGroup>
+		<Toggle
+			size="sm"
+			bind:pressed={
+				() => wireframe,
+				(value) => {
+					wireframe = value;
+					setWireframe(value);
+				}
 			}
-		}
-	>
-		Wireframe
-	</Toggle>
-	<Button variant="ghost" size="sm" class="sm:ml-auto" onclick={() => resetView()}>
-		<RotateCcwIcon />Reset view
-	</Button>
-</div>
+		>
+			Wireframe
+		</Toggle>
+	</ToolbarGroup>
+	<ToolbarGroup>
+		<ResetButton onclick={() => resetView()} />
+	</ToolbarGroup>
+</Toolbar>
 <MouseHint text={MOUSE_HINTS_3D} />
 
-<div class="relative min-h-0 flex-1 bg-black">
+<div class="dark relative min-h-0 flex-1 bg-viewport text-foreground">
 	<div class="h-full w-full overflow-hidden" bind:this={container}>
 		<canvas class="block" bind:this={canvas} aria-label="3D model"></canvas>
 	</div>
 	{#if phase !== 'ready'}
-		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm text-neutral-200">
+		<div class="absolute inset-0 flex items-center justify-center px-4 text-sm">
 			{#if phase === 'error'}
 				<p role="alert">This model could not be loaded. Reload the page to try again.</p>
 			{:else if phase === 'no-webgl'}

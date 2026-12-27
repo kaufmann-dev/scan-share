@@ -5,7 +5,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 </script>
 
-<Button variant="ghost" size="icon" onclick={toggleMode} aria-label="Toggle dark mode">
+<Button
+	variant="ghost"
+	size="icon"
+	onclick={toggleMode}
+	aria-label="Toggle dark mode"
+	title="Toggle dark mode"
+>
 	<SunIcon class="dark:hidden" />
 	<MoonIcon class="hidden dark:block" />
 </Button>

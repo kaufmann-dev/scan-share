@@ -2,8 +2,6 @@
 	let { text }: { text: string } = $props();
 </script>
 
-<p
-	class="shrink-0 border-b bg-background px-3 py-1 text-xs text-muted-foreground pointer-coarse:hidden"
->
+<p class="shrink-0 px-4 pb-2 text-xs text-muted-foreground md:px-6 pointer-coarse:hidden">
 	{text}
 </p>

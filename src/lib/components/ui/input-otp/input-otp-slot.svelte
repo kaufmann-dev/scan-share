@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { PinInput as InputOTPPrimitive } from "bits-ui";
-	import { cn } from "#lib/utils.js";
+	import { PinInput as InputOTPPrimitive } from 'bits-ui';
+	import { cn } from '#lib/utils.js';
 
 	let {
 		ref = $bindable(null),
@@ -15,17 +15,15 @@
 	bind:ref
 	data-slot="input-otp-slot"
 	class={cn(
-		"bg-input/50 border-input data-[active=true]:border-ring data-[active=true]:ring-ring/30 data-[active=true]:aria-invalid:ring-destructive/20 dark:data-[active=true]:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-8 border-y border-r text-sm transition-[color,box-shadow] duration-200 outline-none first:rounded-l-2xl first:border-l last:rounded-r-2xl data-[active=true]:ring-3 relative flex items-center justify-center data-[active=true]:z-10",
+		'relative flex size-9 items-center justify-center border-y border-r border-input text-sm outline-none first:rounded-l-md first:border-l last:rounded-r-md aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:aria-invalid:border-destructive ',
 		className
 	)}
 	{...restProps}
 >
 	{cell.char}
 	{#if cell.hasFakeCaret}
-		<div
-			class="pointer-events-none absolute inset-0 flex items-center justify-center"
-		>
-			<div class="animate-caret-blink bg-foreground h-4 w-px duration-1000"></div>
+		<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+			<div class="animate-caret-blink h-4 w-px bg-foreground"></div>
 		</div>
 	{/if}
 </InputOTPPrimitive.Cell>
