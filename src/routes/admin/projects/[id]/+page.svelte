@@ -111,7 +111,7 @@
 {:else}
 	<Table.Root class="mt-1">
 		<Table.Header>
-			<Table.Row class="hover:bg-transparent">
+			<Table.Row>
 				<Table.Head class="pl-0">Label</Table.Head>
 				<Table.Head class="max-sm:hidden">Type</Table.Head>
 				<Table.Head class="max-sm:hidden">Study date</Table.Head>
@@ -122,7 +122,7 @@
 		<Table.Body>
 			{#each data.items as item (item.id)}
 				{#if editingItem === item.id}
-					<Table.Row class="hover:bg-transparent">
+					<Table.Row>
 						<Table.Cell class="px-0" colspan={5}>
 							<form
 								method="POST"
