@@ -23,19 +23,18 @@ Prerequisites: Node.js 26, pnpm 12, and Podman.
    Set `BETTER_AUTH_SECRET` in `.env` (for example with `openssl rand -base64 32`), and set the
    OIDC variables if you want to use admin sign-in locally.
 
-2. Start PostgreSQL and create the database:
+2. Start PostgreSQL:
 
    ```sh
-   podman run --name postgres-sveltekit \
+   podman run --name scan-share-postgres \
      --env POSTGRES_PASSWORD=postgres \
-     --publish 5432:5432 \
-     --volume postgres-sveltekit-data:/var/lib/postgresql/data \
+     --env POSTGRES_DB=scan_share \
+     --publish 5439:5432 \
+     --volume scan-share-postgres-data:/var/lib/postgresql \
      --detach postgres:18-alpine
-   podman exec postgres-sveltekit psql -U postgres -c "create database scan_share"
    ```
 
-   If the `postgres-sveltekit` container already exists, run `podman start postgres-sveltekit` and
-   only the `create database` command.
+   Restart the existing container later with `podman start scan-share-postgres`.
 
 3. Start the app:
 
