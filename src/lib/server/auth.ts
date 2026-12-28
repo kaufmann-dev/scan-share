@@ -25,7 +25,7 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: 'pg', schema }),
 	emailAndPassword: { enabled: false },
 	session: {
-		expiresIn: 60 * 60 * 24 * 7,
+		expiresIn: 60 * 60 * 24 * 30,
 		disableSessionRefresh: true
 	},
 	plugins: [

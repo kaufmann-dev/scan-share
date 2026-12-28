@@ -100,7 +100,7 @@ bodies over 512 KB, which blocks most uploads.
 ## Authentication Setup
 
 The admin signs in from the login screen with an OIDC Authorization Code flow (PKCE,
-`client_secret_post`) handled by Better Auth. Admin sessions last seven days and are not extended.
+`client_secret_post`) handled by Better Auth. Admin sessions last 30 days and are not extended.
 The OIDC provider's access policy is the only admin admission control. Signing out also ends the
 provider session.
 
