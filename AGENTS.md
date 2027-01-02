@@ -65,3 +65,6 @@ pnpm db:generate --name <name>    # After editing src/lib/server/db/schema.ts
 - Build viewer toolbars from `Toolbar` and `ToolbarGroup` in `src/lib/viewer/`. Offer only controls that act on the visible panes. A bits-ui slider can call `onValueChange` when it mounts, so its handler must work before the volume is ready.
 - Build internal links with `resolve()` from `$app/paths`, as ESLint enforces.
 - The login page (`src/routes/+page.svelte`) is the only public page. The Imprint and Privacy links (`#lib/components/legal-links.svelte`) appear there and on the viewer overview (`/view`, `/view/projects/[projectId]`), not on item views or in `/admin`.
+- The iPhone Home Screen app needs `scope: "/"` in `static/manifest.webmanifest` (else Safari's bars
+  appear on other pages), and `#status-bar-color` without the `black-translucent` status bar style (else
+  iOS blurs the top). Its PNG icons use the dark theme's logo color, because iOS also puts it on black.
